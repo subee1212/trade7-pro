@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GuruTrade Next — Demo Trading & Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#090d16',
+            panel: '#111827',
+            panelAlt: '#162033',
+            borderDark: '#1f2b42',
+            bull: '#10b981',
+            bear: '#f43f5e',
+            accent: '#3b82f6',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & smooth mobile touch refinements */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #24324d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #33466b;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-canvas text-slate-100 selection:bg-blue-500/30 selection:text-blue-200">
+  <!-- Top Demo Disclaimer Banner -->
+  <div class="bg-amber-500/10 border-b border-amber-500/30 px-3 py-1.5 text-center text-xs sm:text-sm text-amber-200">
+    <span class="font-semibold">ডেমো / প্র্যাকটিস মোড (SIMULATED DEMO):</span> এটি শুধুমাত্র অনুশীলন ও প্রোটোটাইপ দেখার জন্য তৈরি সিমুলেটেড ট্রেডিং ইন্টারফেস। এখানে কোনো আসল অর্থ বা প্রকৃত আর্থিক লেনদেন হয় না।
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-panel/95 backdrop-blur border-b border-borderDark">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-900/30">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M21 7h-6M21 7v6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-white">GuruTrade <span class="text-emerald-400">Next</span></span>
+            <span class="text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v2.0 DEMO</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">মোবাইল ও ডেস্কটপ রেসপন্সিভ ট্রেডিং + অ্যাডমিন সিস্টেম</p>
+        </div>
+      </div>
+
+      <!-- Navigation Switcher (Trade / Admin) -->
+      <nav class="flex items-center bg-canvas p-1 rounded-xl border border-borderDark order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button id="tabTradeBtn" type="button" onclick="switchView('trade')"
+          class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+          <span>ট্রেডিং ভিউ (Trade)</span>
+        </button>
+        <button id="tabAdminBtn" type="button" onclick="switchView('admin')"
+          class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-panelAlt relative">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>অ্যাডমিন প্যানেল</span>
+          <span id="pendingBadge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 tabular-nums">0</span>
+        </button>
+      </nav>
+
+      <!-- Demo Balance & Payment Receive CTA -->
+      <div class="flex items-center gap-2 sm:gap-3 order-2 sm:order-3">
+        <div class="bg-canvas border border-borderDark rounded-xl px-3 py-1.5 text-right">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">ডেমো ব্যালেন্স</div>
+          <div id="headerBalance" class="font-mono font-bold text-sm sm:text-base text-emerald-400 tabular-nums">$10,000.00</div>
+        </div>
+        <button type="button" onclick="openPaymentModal()"
+          class="px-3 sm:px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Deposit / Receive</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Banner Container -->
+  <div id="toastBanner" class="max-w-[1440px] w-full mx-auto px-3 sm:px-6 pt-3 hidden">
+    <div id="toastInner" class="rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border">
+      <span id="toastMessage"></span>
+      <button type="button" onclick="hideToast()" class="text-xs opacity-80 hover:opacity-100 font-bold">✕</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 space-y-5">
+    <!-- ==================== USER TRADING VIEW ==================== -->
+    <section id="tradingView" class="space-y-5">
+      <!-- Top Controls Strip: Asset Selector & Timeframe -->
+      <div class="bg-panel border border-borderDark rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Asset Pills -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">অ্যাসেট (Asset):</span>
+          <div id="assetSelector" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Live Price Readout & Timeframes -->
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-borderDark">
+          <div class="flex items-center gap-3 bg-canvas px-3 py-1.5 rounded-xl border border-borderDark">
+            <div>
+              <div id="activeAssetLabel" class="text-[11px] font-semibold text-slate-400">EUR/USD</div>
+              <div id="livePriceDisplay" class="font-mono font-bold text-base sm:text-lg text-white tabular-nums">1.08500</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-slate-400">রিটার্ন (Payout)</div>
+              <div id="assetPayoutLabel" class="font-mono font-bold text-sm text-emerald-400">+85%</div>
+            </div>
+          </div>
+
+          <!-- Timeframe Buttons -->
+          <div id="timeframeSelector" class="flex items-center gap-1 bg-canvas p-1 rounded-xl border border-borderDark">
+            <button type="button" data-tf="1m" onclick="setTimeframe('1m')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-blue-600 text-white">1m</button>
+            <button type="button" data-tf="5m" onclick="setTimeframe('5m')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-300 hover:text-white">5m</button>
+            <button type="button" data-tf="15m" onclick="setTimeframe('15m')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-300 hover:text-white">15m</button>
+            <button type="button" data-tf="1h" onclick="setTimeframe('1h')" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-300 hover:text-white">1h</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Trading Grid: Left Chart + Right Trade Execution Box -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Chart Panel (8 cols on desktop) -->
+        <div class="lg:col-span-8 bg-panel border border-borderDark rounded-2xl p-3 sm:p-4 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="font-semibold text-sm sm:text-base text-white">লাইভ সিমুলেটেড প্রাইস চার্ট</h2>
+              <span id="chartModeBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-panelAlt text-slate-300 border border-borderDark font-mono">Line + Tick</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="chartStyleLine" type="button" onclick="setChartStyle('line')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-panelAlt text-blue-300 border border-blue-500/40">Line</button>
+              <button id="chartStyleCandle" type="button" onclick="setChartStyle('candle')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-canvas text-slate-400 hover:text-white border border-borderDark">Candles</button>
+            </div>
+          </div>
+
+          <!-- Responsive Canvas Container -->
+          <div id="chartContainer" class="relative w-full h-[300px] sm:h-[380px] lg:h-[430px] rounded-xl overflow-hidden bg-canvas border border-borderDark">
+            <canvas id="tradingChart" class="w-full h-full block touch-none"></canvas>
+          </div>
+
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-400">
+            <span>সবুজ/লাল ড্যাশড লাইন সক্রিয় ট্রেড এন্ট্রি পয়েন্ট নির্দেশ করে (যদি কোনো ট্রেড চালু থাকে)।</span>
+            <span id="tickCounterText" class="font-mono text-slate-500">Tick: #0</span>
+          </div>
+        </div>
+
+        <!-- Trade Order Panel (4 cols on desktop) -->
+        <div class="lg:col-span-4 bg-panel border border-borderDark rounded-2xl p-4 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b border-borderDark pb-3">
+              <div>
+                <h3 class="font-bold text-base text-white">ট্রেড অর্ডার প্যানেল</h3>
+                <p class="text-xs text-slate-400">মেয়াদ শেষে প্রাইস দিক অনুযায়ী ফলাফল নির্ধারিত হয়</p>
+              </div>
+              <span class="text-xs font-mono px-2 py-1 rounded-lg bg-blue-500/15 text-blue-300 border border-blue-500/30">DEMO</span>
+            </div>
+
+            <!-- Amount Input -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="tradeAmountInput" class="text-xs font-semibold text-slate-300">ট্রেডের পরিমাণ (Amount USD)</label>
+                <span class="text-[11px] text-slate-400">সর্বনিম্ন: $5</span>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400">$</span>
+                <input id="tradeAmountInput" type="number" min="5" step="5" value="100"
+                  class="w-full bg-canvas border border-borderDark focus:border-blue-500 focus:outline-none rounded-xl pl-8 pr-4 py-2.5 font-mono font-bold text-white text-base tabular-nums" />
+              </div>
+              <!-- Quick Amount Chips -->
+              <div class="grid grid-cols-4 gap-2 mt-2">
+                <button type="button" onclick="setQuickAmount(25)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold text-slate-200">$25</button>
+                <button type="button" onclick="setQuickAmount(100)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold text-slate-200">$100</button>
+                <button type="button" onclick="setQuickAmount(250)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold text-slate-200">$250</button>
+                <button type="button" onclick="setQuickAmount(500)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold text-slate-200">$500</button>
+              </div>
+            </div>
+
+            <!-- Expiry / Duration Selector -->
+            <div>
+              <label for="expirySelect" class="block text-xs font-semibold text-slate-300 mb-1.5">মেয়াদ / এক্সপায়ারি (Duration)</label>
+              <select id="expirySelect" class="w-full bg-canvas border border-borderDark focus:border-blue-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white">
+                <option value="15" selected>15 সেকেন্ড (Quick Demo)</option>
+                <option value="30">30 সেকেন্ড</option>
+                <option value="60">60 সেকেন্ড (1m)</option>
+                <option value="120">120 সেকেন্ড (2m)</option>
+              </select>
+            </div>
+
+            <!-- Estimated Profit Summary -->
+            <div class="bg-canvas rounded-xl p-3 border border-borderDark space-y-1.5">
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>সম্ভাব্য প্রফিট (Est. Profit)</span>
+                <span id="estProfitDisplay" class="font-mono font-bold text-emerald-400 tabular-nums">+$85.00</span>
+              </div>
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>মোট রিটার্ন (Total Payout)</span>
+                <span id="totalPayoutDisplay" class="font-mono font-semibold text-white tabular-nums">$185.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- UP (Call) & DOWN (Put) Action Buttons -->
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <button id="upTradeBtn" type="button" onclick="placeTrade('UP')"
+              class="py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-sm sm:text-base transition flex flex-col items-center justify-center shadow-lg shadow-emerald-500/20">
+              <span class="flex items-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                </svg>
+                UP (CALL)
+              </span>
+              <span class="text-[11px] font-semibold opacity-85">দাম বাড়বে</span>
+            </button>
+
+            <button id="downTradeBtn" type="button" onclick="placeTrade('DOWN')"
+              class="py-3.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-[0.98] text-white font-extrabold text-sm sm:text-base transition flex flex-col items-center justify-center shadow-lg shadow-rose-500/20">
+              <span class="flex items-center gap-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+                DOWN (PUT)
+              </span>
+              <span class="text-[11px] font-semibold opacity-90">দাম কমবে</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active & Recent Trade History Section -->
+      <div class="bg-panel border border-borderDark rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-bold text-base text-white">সাম্প্রতিক ও চলমান ট্রেড হিস্ট্রি (Trade History)</h3>
+            <p class="text-xs text-slate-400">চলমান ট্রেডগুলোর কাউন্টডাউন ও সম্পন্ন ট্রেডের ফলাফল নিচে দেখা যাচ্ছে</p>
+          </div>
+          <span id="tradeCountLabel" class="text-xs font-mono text-slate-400">0 Trades</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">অ্যাসেট</th>
+                <th class="py-2.5 px-3">দিক (Side)</th>
+                <th class="py-2.5 px-3">পরিমাণ</th>
+                <th class="py-2.5 px-3">এন্ট্রি প্রাইস</th>
+                <th class="py-2.5 px-3">অবস্থা / সময়</th>
+                <th class="py-2.5 px-3 text-right">ফলাফল / P&L</th>
+              </tr>
+            </thead>
+            <tbody id="tradeHistoryBody" class="divide-y divide-borderDark/60 text-xs sm:text-sm">
+              <tr>
+                <td colspan="6" class="py-6 text-center text-slate-400">এখনো কোনো ডেমো ট্রেড দেওয়া হয়নি। উপরে UP অথবা DOWN বাটনে ক্লিক করে শুরু করুন।</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="adminView" class="hidden space-y-5">
+      <div class="bg-panel border border-borderDark rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="font-bold text-lg sm:text-xl text-white">অ্যাডমিন কন্ট্রোল প্যানেল (Admin Panel)</h2>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold">Simulated Admin</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">পেমেন্ট রিকোয়েস্ট অনুমোদন/বাতিল করুন, অ্যাসেট চালু/বন্ধ করুন এবং ডেমো ইউজার ব্যালেন্স সমন্বয় করুন।</p>
+        </div>
+        <button type="button" onclick="switchView('trade')" class="px-4 py-2 rounded-xl bg-panelAlt hover:bg-slate-700 border border-borderDark text-xs sm:text-sm font-semibold text-white self-start sm:self-auto">
+          ← ট্রেডিং ভিউতে ফিরুন
+        </button>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-panel border border-borderDark rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">মোট ডেমো ইউজার (Total Users)</div>
+          <div id="kpiTotalUsers" class="font-mono font-bold text-xl sm:text-2xl text-white mt-1 tabular-nums">1,248</div>
+          <div class="text-[11px] text-emerald-400 mt-1">+24 আজকের সিমুলেটেড সক্রিয়</div>
+        </div>
+
+        <div class="bg-panel border border-borderDark rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">ডেমো ট্রেড ভলিউম (Demo Volume)</div>
+          <div id="kpiDemoVolume" class="font-mono font-bold text-xl sm:text-2xl text-blue-400 mt-1 tabular-nums">$0.00</div>
+          <div class="text-[11px] text-slate-400 mt-1">মোট প্লেস করা ডেমো ট্রেডের পরিমাণ</div>
+        </div>
+
+        <div class="bg-panel border border-borderDark rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">পেন্ডিং ডিপোজিট (Pending Deposits)</div>
+          <div id="kpiPendingDeposits" class="font-mono font-bold text-xl sm:text-2xl text-amber-400 mt-1 tabular-nums">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">অনুমোদনের অপেক্ষায় থাকা রিকোয়েস্ট</div>
+        </div>
+
+        <div class="bg-panel border border-borderDark rounded-2xl p-4">
+          <div class="text-xs text-slate-400 font-medium">সক্রিয় অ্যাসেট (Active Assets)</div>
+          <div id="kpiActiveAssets" class="font-mono font-bold text-xl sm:text-2xl text-emerald-400 mt-1 tabular-nums">3 / 3</div>
+          <div class="text-[11px] text-slate-400 mt-1">ট্রেডিংয়ের জন্য চালু মার্কেট পেয়ার</div>
+        </div>
+      </div>
+
+      <!-- Deposit / Payment Receive Requests Approval Table -->
+      <div class="bg-panel border border-borderDark rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-bold text-base text-white">পেমেন্ট / ডিপোজিট রিকোয়েস্ট অনুমোদন (Deposit Approvals)</h3>
+            <p class="text-xs text-slate-400">ইউজার পেমেন্ট রিকোয়েস্ট সাবমিট করলে Approve করলে ব্যালেন্স যুক্ত হবে, Reject করলে বাতিল হবে।</p>
+          </div>
+          <button type="button" onclick="openPaymentModal()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
+            + নতুন টেস্ট পেমেন্ট রিকোয়েস্ট
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[720px]">
+            <thead>
+              <tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">অর্ডার ID</th>
+                <th class="py-2.5 px-3">মেথড ও রেফারেন্স</th>
+                <th class="py-2.5 px-3">পরিমাণ (USD)</th>
+                <th class="py-2.5 px-3">সময়</th>
+                <th class="py-2.5 px-3">স্ট্যাটাস</th>
+                <th class="py-2.5 px-3 text-right">অ্যাকশন (Admin Action)</th>
+              </tr>
+            </thead>
+            <tbody id="depositRequestsBody" class="divide-y divide-borderDark/60 text-xs sm:text-sm">
+              <tr>
+                <td colspan="6" class="py-6 text-center text-slate-400">এখনো কোনো পেমেন্ট রিকোয়েস্ট জমা পড়েনি। "Deposit / Receive" বাটন থেকে একটি টেস্ট রিকোয়েস্ট পাঠান।</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bottom Admin Grid: Asset Switches + User Balance Adjustment -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Asset Toggle Controls -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="font-bold text-base text-white">অ্যাসেট কন্ট্রোল (Asset Availability)</h3>
+            <p class="text-xs text-slate-400">কোন মার্কেট পেয়ার ইউজাররা ট্রেড করতে পারবে তা চালু বা বন্ধ করুন</p>
+          </div>
+          <div id="adminAssetControls" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Demo Balance Adjustment -->
+        <div class="bg-panel border border-borderDark rounded-2xl p-4 space-y-4">
+          <div>
+            <h3 class="font-bold text-base text-white">ডেমো ব্যালেন্স সমন্বয় (Adjust Demo Balance)</h3>
+            <p class="text-xs text-slate-400">টেস্ট ইউজারের ডেমো ব্যালেন্স সরাসরি যোগ বা সেট করুন</p>
+          </div>
+
+          <div class="bg-canvas border border-borderDark rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-400">বর্তমান ডেমো ব্যালেন্স:</span>
+            <span id="adminCurrentBalance" class="font-mono font-bold text-base text-emerald-400 tabular-nums">$10,000.00</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="adminBalanceInput" class="block text-xs font-semibold text-slate-300 mb-1">পরিমাণ (USD)</label>
+              <input id="adminBalanceInput" type="number" min="1" step="50" value="500"
+                class="w-full bg-canvas border border-borderDark focus:border-blue-500 focus:outline-none rounded-xl px-3.5 py-2.5 font-mono font-bold text-white text-sm tabular-nums" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" onclick="adminAdjustBalance('add')"
+                class="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+                + ব্যালেন্স যোগ করুন (Add)
+              </button>
+              <button type="button" onclick="adminAdjustBalance('set')"
+                class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm transition">
+                = নির্দিষ্ট ব্যালেন্স সেট করুন (Set)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PAYMENT RECEIVE / DEPOSIT MODAL ==================== -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-panel border border-borderDark rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-borderDark pb-3">
+        <div>
+          <h3 class="font-bold text-lg text-white">পেমেন্ট রিসিভ / ডেমো ডিপোজিট (Payment Receive)</h3>
+          <p class="text-xs text-slate-400">সিমুলেটেড পেমেন্ট অর্ডার তৈরি করে অ্যাডমিন প্যানেলে রিকোয়েস্ট পাঠান</p>
+        </div>
+        <button type="button" onclick="closePaymentModal()" class="w-8 h-8 rounded-lg bg-canvas hover:bg-panelAlt text-slate-300 hover:text-white flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Deposit Amount -->
+      <div>
+        <label for="depositAmountInput" class="block text-xs font-semibold text-slate-300 mb-1.5">ডিপোজিট পরিমাণ (Amount in USD)</label>
+        <input id="depositAmountInput" type="number" min="10" step="10" value="250" oninput="refreshPaymentPreview()"
+          class="w-full bg-canvas border border-borderDark focus:border-emerald-500 focus:outline-none rounded-xl px-3.5 py-2.5 font-mono font-bold text-white text-base tabular-nums" />
+        <div class="grid grid-cols-4 gap-2 mt-2">
+          <button type="button" onclick="setDepositPreset(50)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold">$50</button>
+          <button type="button" onclick="setDepositPreset(250)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold">$250</button>
+          <button type="button" onclick="setDepositPreset(500)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold">$500</button>
+          <button type="button" onclick="setDepositPreset(1000)" class="py-1.5 rounded-lg bg-canvas hover:bg-panelAlt border border-borderDark text-xs font-mono font-semibold">$1,000</button>
+        </div>
+      </div>
+
+      <!-- Payment Method Selector -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">পেমেন্ট মেথড নির্বাচন করুন</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-method="UPI" onclick="selectPaymentMethod('UPI')"
+            class="pay-method-btn py-2.5 px-2 rounded-xl bg-blue-600/20 border border-blue-500 text-blue-200 font-semibold text-xs text-center">
+            UPI / QR
+          </button>
+          <button type="button" data-method="Card" onclick="selectPaymentMethod('Card')"
+            class="pay-method-btn py-2.5 px-2 rounded-xl bg-canvas border border-borderDark text-slate-300 hover:text-white font-semibold text-xs text-center">
+            Card (Demo)
+          </button>
+          <button type="button" data-method="Bank / Gateway" onclick="selectPaymentMethod('Bank / Gateway')"
+            class="pay-method-btn py-2.5 px-2 rounded-xl bg-canvas border border-borderDark text-slate-300 hover:text-white font-semibold text-xs text-center">
+            Bank / Gateway
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Payment Instruction / QR Preview Box -->
+      <div class="bg-canvas border border-borderDark rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400">সিমুলেটেড অর্ডার ID:</span>
+          <span id="generatedOrderId" class="font-mono font-bold text-blue-300">ORD-DEMO-1001</span>
+        </div>
+
+        <div id="upiDetailsBox" class="flex flex-col sm:flex-row items-center gap-3 pt-1 border-t border-borderDark/70">
+          <!-- Inline SVG Mock QR Code -->
+          <div class="w-24 h-24 rounded-xl bg-white p-2 shrink-0 flex items-center justify-center">
+            <svg viewBox="0 0 64 64" class="w-full h-full text-slate-900" fill="currentColor">
+              <rect x="4" y="4" width="18" height="18" rx="2" />
+              <rect x="8" y="8" width="10" height="10" fill="#ffffff" />
+              <rect x="11" y="11" width="4" height="4" />
+              <rect x="42" y="4" width="18" height="18" rx="2" />
+              <rect x="46" y="8" width="10" height="10" fill="#ffffff" />
+              <rect x="49" y="11" width="4" height="4" />
+              <rect x="4" y="42" width="18" height="18" rx="2" />
+              <rect x="8" y="46" width="10" height="10" fill="#ffffff" />
+              <rect x="11" y="49" width="4" height="4" />
+              <rect x="28" y="8" width="6" height="6" />
+              <rect x="28" y="20" width="8" height="8" />
+              <rect x="42" y="28" width="6" height="6" />
+              <rect x="52" y="34" width="8" height="8" />
+              <rect x="28" y="36" width="8" height="8" />
+              <rect x="38" y="48" width="8" height="8" />
+              <rect x="50" y="50" width="10" height="10" />
+            </svg>
+          </div>
+          <div class="space-y-1 text-xs text-center sm:text-left">
+            <div class="font-semibold text-white">ডেমো মার্চেন্ট UPI ID:</div>
+            <div class="font-mono text-emerald-400 bg-panel px-2.5 py-1 rounded-lg border border-borderDark inline-block">
+              gurutrade.demo@okicici
+            </div>
+            <p class="text-[11px] text-slate-400">শুধুমাত্র ডেমো পরীক্ষার জন্য — নিচের রেফারেন্স দিয়ে কনফার্ম করুন।</p>
+          </div>
+        </div>
+
+        <div>
+          <label for="paymentRefInput" class="block text-xs font-semibold text-slate-300 mb-1">UTR / ট্রানজেকশন রেফারেন্স (Optional Demo Ref)</label>
+          <input id="paymentRefInput" type="text" placeholder="যেমন: UTR-9876543210"
+            class="w-full bg-panel border border-borderDark focus:border-blue-500 focus:outline-none rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-white" />
+        </div>
+      </div>
+
+      <!-- Submit Buttons -->
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button type="button" onclick="submitPaymentRequest(false)"
+          class="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+          পেমেন্ট রিকোয়েস্ট পাঠান (Pending Approval)
+        </button>
+        <button type="button" onclick="submitPaymentRequest(true)"
+          class="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+          ইনস্ট্যান্ট ডেমো ক্রেডিট (Instant Demo)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-borderDark bg-panel/60 py-3 px-4 text-center text-xs text-slate-400">
+    GuruTrade Next v2.0 • Simulated Demo Trading & Admin Prototype • সকল চার্ট ও ব্যালেন্স সিমুলেটেড
+  </footer>
+
+  <script>
+    /**
+     * Application State Management
+     * Holds simulated demo balance, market assets, real-time price ticks,
+     * active/completed trades, and payment/deposit approval requests.
+     */
+    const state = {
+      view: 'trade', // 'trade' | 'admin'
+      balance: 10000.0,
+      demoVolume: 0.0,
+      totalUsers: 1248,
+      selectedAssetId: 'EURUSD',
+      timeframe: '1m',
+      chartStyle: 'line', // 'line' | 'candle'
+      tickCount: 0,
+      orderCounter: 1001,
+      selectedPaymentMethod: 'UPI',
+      assets: [
+        {
+          id: 'EURUSD',
+          name: 'EUR/USD',
+          category: 'Forex OTC',
+          price: 1.08500,
+          decimals: 5,
+          volatility: 0.00045,
+          payout: 0.85,
+          enabled: true,
+          history: [],
+          candles: [],
+        },
+        {
+          id: 'BTCUSD',
+          name: 'BTC/USD',
+          category: 'Crypto',
+          price: 88450.0,
+          decimals: 2,
+          volatility: 110.0,
+          payout: 0.88,
+          enabled: true,
+          history: [],
+          candles: [],
+        },
+        {
+          id: 'XAUUSD',
+          name: 'GOLD (XAU)',
+          category: 'Commodities',
+          price: 2745.50,
+          decimals: 2,
+          volatility: 3.4,
+          payout: 0.82,
+          enabled: true,
+          history: [],
+          candles: [],
+        },
+      ],
+      trades: [],
+      depositRequests: [],
+    };
+
+    // Initialize synthetic historical series for each asset
+    function initMarketHistory() {
+      state.assets.forEach((asset) => {
+        let current = asset.price;
+        asset.history = [];
+        asset.candles = [];
+
+        for (let i = 0; i < 65; i++) {
+          const open = current;
+          const delta = (Math.random() - 0.49) * asset.volatility * 1.4;
+          const close = Math.max(asset.volatility * 5, open + delta);
+          const high = Math.max(open, close) + Math.random() * asset.volatility * 0.8;
+          const low = Math.min(open, close) - Math.random() * asset.volatility * 0.8;
+
+          asset.history.push(close);
+          asset.candles.push({ open, close, high, low });
+          current = close;
+        }
+        asset.price = current;
+      });
+    }
+
+    // Helper: Get currently selected asset object
+    function getActiveAsset() {
+      return state.assets.find((a) => a.id === state.selectedAssetId) || state.assets[0];
+    }
+
+    // Helper: Format currency cleanly
+    function formatUSD(amount) {
+      return '$' + Number(amount).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    // Helper: Format price according to asset decimals
+    function formatPrice(price, decimals) {
+      return Number(price).toFixed(decimals);
+    }
+
+    // Toast Notification Banner
+    let toastTimeout = null;
+    function showToast(message, type = 'info') {
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastInner');
+      const msgEl = document.getElementById('toastMessage');
+
+      const styles = {
+        success: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/15 border-rose-500/40 text-rose-200',
+        warning: 'bg-amber-500/15 border-amber-500/40 text-amber-200',
+        info: 'bg-blue-500/15 border-blue-500/40 text-blue-200',
+      };
+
+      inner.className = `rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border ${styles[type] || styles.info}`;
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        hideToast();
+      }, 4200);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    // Switch between Trading View and Admin Panel
+    function switchView(targetView) {
+      state.view = targetView;
+      const tradeSection = document.getElementById('tradingView');
+      const adminSection = document.getElementById('adminView');
+      const tabTrade = document.getElementById('tabTradeBtn');
+      const tabAdmin = document.getElementById('tabAdminBtn');
+
+      if (targetView === 'trade') {
+        tradeSection.classList.remove('hidden');
+        adminSection.classList.add('hidden');
+        tabTrade.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow';
+        tabAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-panelAlt relative';
+        resizeAndDrawChart();
+      } else {
+        tradeSection.classList.add('hidden');
+        adminSection.classList.remove('hidden');
+        tabAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow relative';
+        tabTrade.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-panelAlt';
+        renderAdminPanel();
+      }
+    }
+
+    // Render Asset Pills in Trading View
+    function renderAssetSelector() {
+      const container = document.getElementById('assetSelector');
+      container.innerHTML = '';
+
+      state.assets.forEach((asset) => {
+        const isSelected = asset.id === state.selectedAssetId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !asset.enabled;
+
+        let classes = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 border ';
+        if (!asset.enabled) {
+          classes += 'bg-canvas/60 border-borderDark text-slate-600 cursor-not-allowed line-through';
+        } else if (isSelected) {
+          classes += 'bg-blue-600/20 border-blue-500 text-white shadow-sm';
+        } else {
+          classes += 'bg-canvas hover:bg-panelAlt border-borderDark text-slate-300 hover:text-white';
+        }
+
+        btn.className = classes;
+        btn.innerHTML = `
+          <span>${asset.name}</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel text-emerald-400">${Math.round(asset.payout * 100)}%</span>
+          ${!asset.enabled ? '<span class="text-[10px] text-rose-400 no-underline">Closed</span>' : ''}
+        `;
+
+        btn.onclick = () => {
+          if (!asset.enabled) return;
+          state.selectedAssetId = asset.id;
+          renderAssetSelector();
+          updateTradingHeaderAndEstimate();
+          drawChart();
+        };
+
+        container.appendChild(btn);
+      });
+    }
+
+    // Timeframe selection handler
+    function setTimeframe(tf) {
+      state.timeframe = tf;
+      document.querySelectorAll('.tf-btn').forEach((btn) => {
+        if (btn.dataset.tf === tf) {
+          btn.className = 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-blue-600 text-white';
+        } else {
+          btn.className = 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-300 hover:text-white';
+        }
+      });
+      // Slight volatility scaling by timeframe for visual feel
+      const tfMultiplier = { '1m': 1, '5m': 1.35, '15m': 1.75, '1h': 2.2 }[tf] || 1;
+      const asset = getActiveAsset();
+      const last = asset.price;
+      const nudge = (Math.random() - 0.5) * asset.volatility * 0.6 * tfMultiplier;
+      asset.price = Math.max(asset.volatility * 5, last + nudge);
+      asset.history[asset.history.length - 1] = asset.price;
+      const candle = asset.candles[asset.candles.length - 1];
+      candle.close = asset.price;
+      candle.high = Math.max(candle.high, asset.price);
+      candle.low = Math.min(candle.low, asset.price);
+      updateTradingHeaderAndEstimate();
+      drawChart();
+    }
+
+    // Chart style switcher (Line vs Candles)
+    function setChartStyle(style) {
+      state.chartStyle = style;
+      const lineBtn = document.getElementById('chartStyleLine');
+      const candleBtn = document.getElementById('chartStyleCandle');
+      const badge = document.getElementById('chartModeBadge');
+
+      if (style === 'line') {
+        lineBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-panelAlt text-blue-300 border border-blue-500/40';
+        candleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-canvas text-slate-400 hover:text-white border border-borderDark';
+        badge.textContent = `Line • ${state.timeframe}`;
+      } else {
+        candleBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-panelAlt text-emerald-300 border border-emerald-500/40';
+        lineBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-canvas text-slate-400 hover:text-white border border-borderDark';
+        badge.textContent = `Candles • ${state.timeframe}`;
+      }
+      drawChart();
+    }
+
+    // Quick trade amount helper
+    function setQuickAmount(val) {
+      document.getElementById('tradeAmountInput').value = val;
+      updateTradingHeaderAndEstimate();
+    }
+
+    // Update balance displays, price readout, and profit preview
+    function updateTradingHeaderAndEstimate() {
+      const asset = getActiveAsset();
+      const amount = Math.max(0, parseFloat(document.getElementById('tradeAmountInput').value) || 0);
+      const profit = amount * asset.payout;
+      const totalReturn = amount + profit;
+
+      document.getElementById('headerBalance').textContent = formatUSD(state.balance);
+      document.getElementById('adminCurrentBalance').textContent = formatUSD(state.balance);
+      document.getElementById('activeAssetLabel').textContent = `${asset.name} (${state.timeframe})`;
+      document.getElementById('livePriceDisplay').textContent = formatPrice(asset.price, asset.decimals);
+      document.getElementById('assetPayoutLabel').textContent = `+${Math.round(asset.payout * 100)}%`;
+      document.getElementById('estProfitDisplay').textContent = `+${formatUSD(profit)}`;
+      document.getElementById('totalPayoutDisplay').textContent = formatUSD(totalReturn);
+      document.getElementById('tickCounterText').textContent = `Tick: #${state.tickCount}`;
+    }
+
+    document.getElementById('tradeAmountInput').addEventListener('input', updateTradingHeaderAndEstimate);
+
+    // Place a simulated UP or DOWN demo trade
+    function placeTrade(direction) {
+      const asset = getActiveAsset();
+      if (!asset.enabled) {
+        showToast(`${asset.name} বর্তমানে অ্যাডমিন দ্বারা বন্ধ রাখা হয়েছে।`, 'error');
+        return;
+      }
+
+      const amount = parseFloat(document.getElementById('tradeAmountInput').value);
+      const durationSec = parseInt(document.getElementById('expirySelect').value, 10) || 15;
+
+      if (isNaN(amount) || amount < 5) {
+        showToast('অনুগ্রহ করে কমপক্ষে $5 ট্রেড পরিমাণ দিন।', 'warning');
+        return;
+      }
+
+      if (amount > state.balance) {
+        showToast('অপর্যাপ্ত ডেমো ব্যালেন্স! Deposit / Receive থেকে ব্যালেন্স যোগ করুন।', 'error');
+        return;
+      }
+
+      // Deduct trade amount from demo balance & add to demo volume
+      state.balance -= amount;
+      state.demoVolume += amount;
+      updateTradingHeaderAndEstimate();
+
+      const trade = {
+        id: 'TRD-' + Math.floor(100000 + Math.random() * 900000),
+        assetId: asset.id,
+        assetName: asset.name,
+        decimals: asset.decimals,
+        direction,
+        amount,
+        payoutRate: asset.payout,
+        entryPrice: asset.price,
+        exitPrice: null,
+        remainingSec: durationSec,
+        status: 'ACTIVE', // 'ACTIVE' | 'WON' | 'LOST'
+        pnl: 0,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      };
+
+      state.trades.unshift(trade);
+      renderTradeHistory();
+      renderAdminKPIs();
+      drawChart();
+
+      showToast(`${asset.name} এ ${direction} ট্রেড ($${amount.toFixed(2)}) চালু হয়েছে — মেয়াদ ${durationSec}s।`, 'info');
+    }
+
+    // Process active trade countdowns every second
+    function tickTradeTimers() {
+      let anyChanged = false;
+
+      state.trades.forEach((trade) => {
+        if (trade.status !== 'ACTIVE') return;
+        anyChanged = true;
+        trade.remainingSec -= 1;
+
+        if (trade.remainingSec <= 0) {
+          trade.remainingSec = 0;
+          const marketAsset = state.assets.find((a) => a.id === trade.assetId) || getActiveAsset();
+          const exitPrice = marketAsset.price;
+          trade.exitPrice = exitPrice;
+
+          // Determine win or loss based on direction and exit vs entry price
+          // If flat tie, slight realistic edge or tie refund
+          let won = false;
+          if (trade.direction === 'UP' && exitPrice > trade.entryPrice) {
+            won = true;
+          } else if (trade.direction === 'DOWN' && exitPrice < trade.entryPrice) {
+            won = true;
+          } else if (exitPrice === trade.entryPrice) {
+            // Tie: refund stake
+            state.balance += trade.amount;
+            trade.status = 'LOST';
+            trade.pnl = 0;
+            anyChanged = true;
+            return;
+          }
+
+          if (won) {
+            const profit = trade.amount * trade.payoutRate;
+            const totalCredit = trade.amount + profit;
+            state.balance += totalCredit;
+            trade.status = 'WON';
+            trade.pnl = profit;
+            showToast(`অভিনন্দন! ${trade.assetName} (${trade.direction}) ট্রেডে +${formatUSD(profit)} প্রফিট হয়েছে!`, 'success');
+          } else {
+            trade.status = 'LOST';
+            trade.pnl = -trade.amount;
+            showToast(`${trade.assetName} (${trade.direction}) ট্রেড শেষ হয়েছে (${formatUSD(-trade.amount)})।`, 'warning');
+          }
+
+          updateTradingHeaderAndEstimate();
+          renderAdminKPIs();
+        }
+      });
+
+      if (anyChanged) {
+        renderTradeHistory();
+      }
+    }
+
+    // Render Trade History Table
+    function renderTradeHistory() {
+      const tbody = document.getElementById('tradeHistoryBody');
+      const countLabel = document.getElementById('tradeCountLabel');
+      countLabel.textContent = `${state.trades.length} ${state.trades.length === 1 ? 'Trade' : 'Trades'}`;
+
+      if (state.trades.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-6 text-center text-slate-400">এখনো কোনো ডেমো ট্রেড দেওয়া হয়নি। উপরে UP অথবা DOWN বাটনে ক্লিক করে শুরু করুন।</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.trades.slice(0, 20).map((t) => {
+        const sideBadge = t.direction === 'UP'
+          ? '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold text-xs">▲ UP</span>'
+          : '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold text-xs">▼ DOWN</span>';
+
+        let statusCell = '';
+        let pnlCell = '';
+
+        if (t.status === 'ACTIVE') {
+          statusCell = `<span class="font-mono text-amber-300 font-semibold">Running (${t.remainingSec}s)</span>`;
+          pnlCell = `<span class="font-mono text-slate-400">Pending...</span>`;
+        } else if (t.status === 'WON') {
+          statusCell = `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-xs font-semibold">WON</span>`;
+          pnlCell = `<span class="font-mono font-bold text-emerald-400 tabular-nums">+${formatUSD(t.pnl)}</span>`;
+        } else {
+          statusCell = `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-xs font-semibold">CLOSED</span>`;
+          pnlCell = `<span class="font-mono font-bold text-rose-400 tabular-nums">${t.pnl >= 0 ? '+' : ''}${formatUSD(t.pnl)}</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-panelAlt/50 transition">
+            <td class="py-2.5 px-3 font-semibold text-white">${t.assetName} <span class="block text-[10px] font-mono text-slate-400">${t.createdAt}</span></td>
+            <td class="py-2.5 px-3">${sideBadge}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-slate-200 tabular-nums">${formatUSD(t.amount)}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-300 tabular-nums">${formatPrice(t.entryPrice, t.decimals)}</td>
+            <td class="py-2.5 px-3">${statusCell}</td>
+            <td class="py-2.5 px-3 text-right">${pnlCell}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== PAYMENT RECEIVE MODAL LOGIC ====================
+    function openPaymentModal() {
+      refreshPaymentPreview();
+      const modal = document.getElementById('paymentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePaymentModal() {
+      const modal = document.getElementById('paymentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setDepositPreset(amount) {
+      document.getElementById('depositAmountInput').value = amount;
+      refreshPaymentPreview();
+    }
+
+    function selectPaymentMethod(method) {
+      state.selectedPaymentMethod = method;
+      document.querySelectorAll('.pay-method-btn').forEach((btn) => {
+        if (btn.dataset.method === method) {
+          btn.className = 'pay-method-btn py-2.5 px-2 rounded-xl bg-blue-600/20 border border-blue-500 text-blue-200 font-semibold text-xs text-center';
+        } else {
+          btn.className = 'pay-method-btn py-2.5 px-2 rounded-xl bg-canvas border border-borderDark text-slate-300 hover:text-white font-semibold text-xs text-center';
+        }
+      });
+      refreshPaymentPreview();
+    }
+
+    function refreshPaymentPreview() {
+      document.getElementById('generatedOrderId').textContent = `ORD-DEMO-${state.orderCounter}`;
+    }
+
+    // Submit payment request (either Pending for Admin approval or Instant Demo credit)
+    function submitPaymentRequest(instantCredit) {
+      const amount = parseFloat(document.getElementById('depositAmountInput').value);
+      const refRaw = document.getElementById('paymentRefInput').value.trim();
+
+      if (isNaN(amount) || amount < 10) {
+        showToast('অনুগ্রহ করে কমপক্ষে $10 ডিপোজিট পরিমাণ দিন।', 'warning');
+        return;
+      }
+
+      const orderId = `ORD-DEMO-${state.orderCounter++}`;
+      const reference = refRaw || (state.selectedPaymentMethod === 'UPI' ? 'UPI-DEMO-REF' : 'DEMO-TXN-REF');
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const status = instantCredit ? 'APPROVED' : 'PENDING';
+      if (instantCredit) {
+        state.balance += amount;
+      }
+
+      state.depositRequests.unshift({
+        orderId,
+        method: state.selectedPaymentMethod,
+        reference,
+        amount,
+        time: nowStr,
+        status,
+      });
+
+      document.getElementById('paymentRefInput').value = '';
+      closePaymentModal();
+      updateTradingHeaderAndEstimate();
+      renderAdminPanel();
+
+      if (instantCredit) {
+        showToast(`${orderId} (${formatUSD(amount)}) ইনস্ট্যান্ট ডেমো ব্যালেন্সে যুক্ত হয়েছে!`, 'success');
+      } else {
+        showToast(`${orderId} (${formatUSD(amount)}) পেন্ডিং অবস্থায় জমা হয়েছে। অ্যাডমিন প্যানেল থেকে Approve করুন।`, 'info');
+      }
+    }
+
+    // ==================== ADMIN PANEL ACTIONS ====================
+    function renderAdminPanel() {
+      renderAdminKPIs();
+      renderDepositRequestsTable();
+      renderAdminAssetControls();
+      document.getElementById('adminCurrentBalance').textContent = formatUSD(state.balance);
+    }
+
+    function renderAdminKPIs() {
+      const pendingCount = state.depositRequests.filter((r) => r.status === 'PENDING').length;
+      const activeAssetsCount = state.assets.filter((a) => a.enabled).length;
+
+      document.getElementById('kpiTotalUsers').textContent = state.totalUsers.toLocaleString('en-US');
+      document.getElementById('kpiDemoVolume').textContent = formatUSD(state.demoVolume);
+      document.getElementById('kpiPendingDeposits').textContent = String(pendingCount);
+      document.getElementById('kpiActiveAssets').textContent = `${activeAssetsCount} / ${state.assets.length}`;
+      document.getElementById('pendingBadge').textContent = String(pendingCount);
+    }
+
+    function renderDepositRequestsTable() {
+      const tbody = document.getElementById('depositRequestsBody');
+      if (state.depositRequests.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-6 text-center text-slate-400">এখনো কোনো পেমেন্ট রিকোয়েস্ট জমা পড়েনি। "Deposit / Receive" বাটন থেকে একটি টেস্ট রিকোয়েস্ট পাঠান।</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.depositRequests.map((req) => {
+        let badge = '';
+        if (req.status === 'PENDING') {
+          badge = '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold">PENDING</span>';
+        } else if (req.status === 'APPROVED') {
+          badge = '<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">APPROVED</span>';
+        } else {
+          badge = '<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-semibold">REJECTED</span>';
+        }
+
+        const actionsHtml = req.status === 'PENDING'
+          ? `
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="handleDepositDecision('${req.orderId}', 'APPROVED')"
+                class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Approve</button>
+              <button type="button" onclick="handleDepositDecision('${req.orderId}', 'REJECTED')"
+                class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/40 font-bold text-xs">Reject</button>
+            </div>
+          `
+          : `<span class="text-xs text-slate-500">Processed</span>`;
+
+        return `
+          <tr class="hover:bg-panelAlt/40">
+            <td class="py-2.5 px-3 font-mono font-semibold text-white">${req.orderId}</td>
+            <td class="py-2.5 px-3">
+              <span class="font-semibold text-slate-200">${req.method}</span>
+              <span class="block text-[11px] font-mono text-slate-400">${req.reference}</span>
+            </td>
+            <td class="py-2.5 px-3 font-mono font-bold text-emerald-400 tabular-nums">${formatUSD(req.amount)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-400 font-mono">${req.time}</td>
+            <td class="py-2.5 px-3">${badge}</td>
+            <td class="py-2.5 px-3 text-right">${actionsHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleDepositDecision(orderId, decision) {
+      const req = state.depositRequests.find((r) => r.orderId === orderId);
+      if (!req || req.status !== 'PENDING') return;
+
+      req.status = decision;
+      if (decision === 'APPROVED') {
+        state.balance += req.amount;
+        showToast(`${orderId} অনুমোদিত হয়েছে এবং ${formatUSD(req.amount)} ডেমো ব্যালেন্সে যুক্ত হয়েছে।`, 'success');
+      } else {
+        showToast(`${orderId} বাতিল (Rejected) করা হয়েছে।`, 'warning');
+      }
+
+      updateTradingHeaderAndEstimate();
+      renderAdminPanel();
+    }
+
+    function renderAdminAssetControls() {
+      const container = document.getElementById('adminAssetControls');
+      container.innerHTML = state.assets.map((asset) => `
+        <div class="flex items-center justify-between bg-canvas border border-borderDark rounded-xl px-3.5 py-2.5">
+          <div>
+            <div class="font-bold text-sm text-white">${asset.name} <span class="text-xs font-normal text-slate-400">• ${asset.category}</span></div>
+            <div class="text-[11px] font-mono text-slate-400">Payout: ${Math.round(asset.payout * 100)}% • Price: ${formatPrice(asset.price, asset.decimals)}</div>
+          </div>
+          <button type="button" onclick="toggleAssetStatus('${asset.id}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${asset.enabled
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
+              : 'bg-slate-800 text-slate-400 border border-borderDark hover:text-white'}">
+            ${asset.enabled ? 'Active (ON)' : 'Disabled (OFF)'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function toggleAssetStatus(assetId) {
+      const asset = state.assets.find((a) => a.id === assetId);
+      if (!asset) return;
+
+      const enabledCount = state.assets.filter((a) => a.enabled).length;
+      if (asset.enabled && enabledCount <= 1) {
+        showToast('অন্তত একটি অ্যাসেট সক্রিয় রাখা প্রয়োজন।', 'warning');
+        return;
+      }
+
+      asset.enabled = !asset.enabled;
+      if (!asset.enabled && state.selectedAssetId === asset.id) {
+        const fallback = state.assets.find((a) => a.enabled);
+        if (fallback) state.selectedAssetId = fallback.id;
+      }
+
+      renderAssetSelector();
+      renderAdminPanel();
+      updateTradingHeaderAndEstimate();
+      drawChart();
+      showToast(`${asset.name} এখন ${asset.enabled ? 'চালু (Active)' : 'বন্ধ (Disabled)'} করা হয়েছে।`, 'info');
+    }
+
+    function adminAdjustBalance(mode) {
+      const val = parseFloat(document.getElementById('adminBalanceInput').value);
+      if (isNaN(val) || val < 0) {
+        showToast('সঠিক পজিটিভ সংখ্যা দিন।', 'warning');
+        return;
+      }
+
+      if (mode === 'add') {
+        state.balance += val;
+        showToast(`ডেমো ব্যালেন্সে ${formatUSD(val)} যোগ করা হয়েছে।`, 'success');
+      } else {
+        state.balance = val;
+        showToast(`ডেমো ব্যালেন্স ${formatUSD(val)} সেট করা হয়েছে।`, 'info');
+      }
+
+      updateTradingHeaderAndEstimate();
+      renderAdminPanel();
+    }
+
+    // ==================== RESPONSIVE CANVAS CHART ENGINE ====================
+    const canvas = document.getElementById('tradingChart');
+    const ctx = canvas.getContext('2d');
+
+    function resizeAndDrawChart() {
+      const container = document.getElementById('chartContainer');
+      if (!container) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawChart();
+    }
+
+    function drawChart() {
+      if (state.view !== 'trade') return;
+      const container = document.getElementById('chartContainer');
+      const rect = container.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      if (width <= 0 || height <= 0) return;
+
+      const asset = getActiveAsset();
+      const padLeft = 14;
+      const padRight = 72;
+      const padTop = 18;
+      const padBottom = 24;
+      const plotW = Math.max(40, width - padLeft - padRight);
+      const plotH = Math.max(40, height - padTop - padBottom);
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Subtle background grid
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1;
+      const rows = 5;
+      for (let r = 0; r <= rows; r++) {
+        const y = padTop + (plotH / rows) * r;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+      }
+
+      const cols = 6;
+      for (let c = 0; c <= cols; c++) {
+        const x = padLeft + (plotW / cols) * c;
+        ctx.beginPath();
+        ctx.moveTo(x, padTop);
+        ctx.lineTo(x, padTop + plotH);
+        ctx.stroke();
+      }
+
+      // Compute min & max price bounds including active trade entry prices
+      const activeTradesForAsset = state.trades.filter((t) => t.status === 'ACTIVE' && t.assetId === asset.id);
+      let prices = state.chartStyle === 'candle'
+        ? asset.candles.flatMap((c) => [c.high, c.low])
+        : [...asset.history];
+
+      activeTradesForAsset.forEach((t) => prices.push(t.entryPrice));
+      prices.push(asset.price);
+
+      let minP = Math.min(...prices);
+      let maxP = Math.max(...prices);
+      const spread = maxP - minP || asset.volatility * 2;
+      minP -= spread * 0.14;
+      maxP += spread * 0.14;
+
+      const priceToY = (p) => {
+        const ratio = (p - minP) / (maxP - minP || 1);
+        return padTop + plotH - ratio * plotH;
+      };
+
+      // Right-side price scale labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let r = 0; r <= rows; r++) {
+        const y = padTop + (plotH / rows) * r;
+        const val = maxP - ((maxP - minP) / rows) * r;
+        ctx.fillText(formatPrice(val, asset.decimals), padLeft + plotW + 8, y);
+      }
+
+      // Draw active trade entry horizontal lines
+      activeTradesForAsset.forEach((t) => {
+        const ty = priceToY(t.entryPrice);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = t.direction === 'UP' ? '#10b981' : '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, ty);
+        ctx.lineTo(padLeft + plotW, ty);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.fillStyle = t.direction === 'UP' ? '#10b981' : '#f43f5e';
+        ctx.font = 'bold 10px "Inter", sans-serif';
+        ctx.fillText(`${t.direction} $${t.amount}`, padLeft + 6, ty - 8);
+        ctx.restore();
+      });
+
+      if (state.chartStyle === 'line') {
+        const pts = asset.history;
+        const stepX = plotW / Math.max(1, pts.length - 1);
+
+        // Area gradient under line
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        grad.addColorStop(0, 'rgba(59, 130, 246, 0.28)');
+        grad.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const x = padLeft + idx * stepX;
+          const y = priceToY(p);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(padLeft + (pts.length - 1) * stepX, padTop + plotH);
+        ctx.lineTo(padLeft, padTop + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Main price line
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const x = padLeft + idx * stepX;
+          const y = priceToY(p);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Latest live dot
+        const lastX = padLeft + (pts.length - 1) * stepX;
+        const lastY = priceToY(pts[pts.length - 1]);
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      } else {
+        // Candlestick rendering
+        const candles = asset.candles;
+        const slotW = plotW / Math.max(1, candles.length);
+        const bodyW = Math.max(3, slotW * 0.62);
+
+        candles.forEach((c, idx) => {
+          const cx = padLeft + idx * slotW + slotW / 2;
+          const yOpen = priceToY(c.open);
+          const yClose = priceToY(c.close);
+          const yHigh = priceToY(c.high);
+          const yLow = priceToY(c.low);
+          const isBull = c.close >= c.open;
+          const color = isBull ? '#10b981' : '#f43f5e';
+
+          // Wick
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, yHigh);
+          ctx.lineTo(cx, yLow);
+          ctx.stroke();
+
+          // Body
+          const topY = Math.min(yOpen, yClose);
+          const boxH = Math.max(2, Math.abs(yClose - yOpen));
+          ctx.fillStyle = color;
+          ctx.fillRect(cx - bodyW / 2, topY, bodyW, boxH);
+        });
+      }
+
+      // Current price badge on right axis
+      const curY = priceToY(asset.price);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(padLeft + plotW + 2, curY - 10, padRight - 4, 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(formatPrice(asset.price, asset.decimals), padLeft + plotW + 6, curY);
+    }
+
+    // Real-time simulated market tick loop
+    function simulateMarketTick() {
+      state.tickCount += 1;
+
+      state.assets.forEach((asset) => {
+        if (!asset.enabled) return;
+        const meanReversion = (asset.id === 'EURUSD' ? 1.08500 - asset.price : 0) * 0.04;
+        const shock = (Math.random() - 0.5) * asset.volatility * 0.75 + meanReversion;
+        const nextPrice = Math.max(asset.volatility * 5, asset.price + shock);
+        asset.price = nextPrice;
+
+        asset.history.push(nextPrice);
+        if (asset.history.length > 65) asset.history.shift();
+
+        // Update current candle every 4 ticks, otherwise push new candle
+        const lastCandle = asset.candles[asset.candles.length - 1];
+        if (state.tickCount % 4 !== 0 && lastCandle) {
+          lastCandle.close = nextPrice;
+          lastCandle.high = Math.max(lastCandle.high, nextPrice);
+          lastCandle.low = Math.min(lastCandle.low, nextPrice);
+        } else {
+          const open = lastCandle ? lastCandle.close : nextPrice;
+          asset.candles.push({
+            open,
+            close: nextPrice,
+            high: Math.max(open, nextPrice),
+            low: Math.min(open, nextPrice),
+          });
+          if (asset.candles.length > 65) asset.candles.shift();
+        }
+      });
+
+      updateTradingHeaderAndEstimate();
+      if (state.view === 'trade') {
+        drawChart();
+      }
+    }
+
+    // Start application after window load
+    window.addEventListener('load', () => {
+      initMarketHistory();
+      renderAssetSelector();
+      updateTradingHeaderAndEstimate();
+      renderTradeHistory();
+      renderAdminPanel();
+      resizeAndDrawChart();
+
+      // Market price tick every 1200ms
+      setInterval(simulateMarketTick, 1200);
+      // Active trade timer tick every 1000ms
+      setInterval(tickTradeTimers, 1000);
+    });
+
+    // Redraw chart smoothly on viewport resize
+    window.addEventListener('resize', resizeAndDrawChart);
+  </script>
+</body>
+</html>
